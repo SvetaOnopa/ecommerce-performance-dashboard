@@ -1,0 +1,5 @@
+.DS_Store
+~$*.xlsx
+test_formulas.xlsx
+__pycache__/
+*.pyc

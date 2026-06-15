@@ -31,10 +31,12 @@ from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, DataBarRule
 from openpyxl.utils.dataframe import dataframe_to_rows
 
 # ----------------------------------------------------------------------------
-# Paths
+# Paths (resolved relative to the repo root, regardless of cwd)
 # ----------------------------------------------------------------------------
-DATA_DIR = "/Users/svetlanaonopa/Desktop/Projects/e_commerce_data"
-OUT_PATH = f"{DATA_DIR}/output/Ecommerce_Performance_Dashboard.xlsx"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(REPO_ROOT, "data")
+OUTPUT_DIR = os.path.join(REPO_ROOT, "output")
+OUT_PATH = os.path.join(OUTPUT_DIR, "Ecommerce_Performance_Dashboard.xlsx")
 
 # ----------------------------------------------------------------------------
 # Color palette - professional navy / teal / gold
@@ -726,7 +728,16 @@ def build_trend_block(ws, anchor_row, anchor_col, title, subtitle, metrics, tren
                       if i < len(years) else '""')
         quarter_label = (f'INDEX(${sc}${quarterly_first_row}:${sc}${quarterly_last_row},{i + 1})'
                          if i < len(quarters) else '""')
-        month_label = f'TEXT(INDEX(${sc}${monthly_first_row}:${sc}${monthly_last_row},{i + 1}),"mmm-yyyy")'
+        # NOTE: do not build this label with a "...yyyy..." number-format
+        # code (either via TEXT(date,"mmm-yyyy") or a date cell formatted
+        # "mmm-yyyy") -- on some Excel locales the "yyyy" token isn't
+        # substituted and renders literally (e.g. "нояб-yyyy"), both in
+        # TEXT() and in chart category-axis labels. Concatenating
+        # TEXT(date,"mmm") (locale-translated month, works fine) with the
+        # numeric YEAR() avoids any "yyyy" token and renders correctly
+        # everywhere, e.g. "Jan-2023" / "янв-2023".
+        month_date = f'INDEX(${sc}${monthly_first_row}:${sc}${monthly_last_row},{i + 1})'
+        month_label = f'TEXT({month_date},"mmm")&"-"&YEAR({month_date})'
         label_formula = (f'=IF({trendview_name}="Year",{year_label},'
                          f'IF({trendview_name}="Quarter",{quarter_label},{month_label}))')
         lc = ws.cell(row=r, column=active_label_col, value=label_formula)
@@ -3625,7 +3636,7 @@ def fix_chart_cat_strref(path):
 # Save workbook
 # ----------------------------------------------------------------------------
 if __name__ == "__main__":
-    os.makedirs(f"{DATA_DIR}/output", exist_ok=True)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
     wb.save(OUT_PATH)
     apply_xlfn_prefixes(OUT_PATH)
     fix_chart_dlbls_numfmt(OUT_PATH)

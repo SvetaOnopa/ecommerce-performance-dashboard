@@ -14,10 +14,12 @@ wrong row offsets), but it catches typos in table/column/sheet/named-range
 names, which are the most common source of #REF!/#NAME? errors when
 formulas are generated programmatically.
 """
+import os
 import re
 import openpyxl
 
-PATH = "output/Ecommerce_Performance_Dashboard.xlsx"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PATH = os.path.join(REPO_ROOT, "output", "Ecommerce_Performance_Dashboard.xlsx")
 wb = openpyxl.load_workbook(PATH)
 
 # ---- Build table -> set(columns) map ---------------------------------------
